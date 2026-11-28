@@ -1,27 +1,18 @@
 # Pruthviraj Java Application
 
-A simple Java 21 / Spring Boot application demonstrating an end-to-end DevOps CI/CD pipeline.
+Simple JSP application packaged as a WAR using Java 21 and Apache Tomcat 10.1.
 
-## Workflow
-GitHub → Jenkins → Maven build and tests → Docker build and tag → Trivy scan → Amazon ECR → Amazon EKS → rollout verification and rollback.
+## CI/CD
+GitHub → Jenkins → Docker multi-stage build (WAR packaging) → HTTP smoke tests → Trivy → ECR → EKS → rollout verification and rollback.
 
-## Run locally
+## Local run
 ```bash
-git clone https://github.com/Pruthviraj7733/pruthviraj-java-application.git
-cd pruthviraj-java-application
 docker build -t java-application:v1 .
 docker run --rm -p 8080:8080 java-application:v1
 ```
-Open http://localhost:8080.
+Open http://localhost:8080/java-application/
 
-## Endpoints
-- / — application home page
-- /api/status — JSON status
-- /actuator/health — health check
-- /actuator/prometheus — Prometheus metrics
+Health: /java-application/health.jsp
+Readiness: /java-application/ready.jsp
 
-## Deployment
-See [Setup guide](docs/SETUP.md) for Jenkins, AWS, Kubernetes and monitoring prerequisites. The Jenkinsfile renders the image placeholder in the Kubernetes deployment. The service is internal by default. No AWS credentials are stored in this repository.
-
-## Status
-Source and configuration provided for a hands-on lab; live CI/CD and cloud deployment require environment setup and validation.
+See [setup guide](docs/SETUP.md). No Maven required. Prometheus application metrics are not included in this JSP version. Live build and deployment require validation.
