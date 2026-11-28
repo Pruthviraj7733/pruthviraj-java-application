@@ -12,10 +12,6 @@ pipeline {
     }
     stages {
         stage('Checkout') { steps { checkout scm } }
-        stage('Build and Test') {
-            steps { sh 'mvn -B clean verify' }
-            post { always { junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml' } }
-        }
         stage('Docker Build and Tag') {
             steps {
                 script {
@@ -24,6 +20,27 @@ pipeline {
                     env.IMAGE = "${env.REGISTRY}/${params.ECR_REPOSITORY}:${env.BUILD_NUMBER}-${env.GIT_COMMIT.take(8)}"
                 }
                 sh 'docker build -t "$IMAGE" .'
+            }
+        }
+        stage('Smoke Test') {
+            steps {
+                sh '''
+                    set -eu
+                    CID=$(docker run -d -p 127.0.0.1::8080 "$IMAGE")
+                    trap 'docker rm -f "$CID" >/dev/null' EXIT
+                    PORT=$(docker port "$CID" 8080/tcp | head -1 | cut -d: -f2)
+                    URL="http://127.0.0.1:$PORT/java-application"
+                    for i in $(seq 1 60); do
+                        if curl -fsS "$URL/health.jsp" | grep -q UP; then
+                            curl -fsS "$URL/ready.jsp" | grep -q READY
+                            curl -fsS "$URL/" | grep -q "Welcome"
+                            exit 0
+                        fi
+                        sleep 2
+                    done
+                    docker logs "$CID"
+                    exit 1
+                '''
             }
         }
         stage('Image Scan') { steps { sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL "$IMAGE"' } }
