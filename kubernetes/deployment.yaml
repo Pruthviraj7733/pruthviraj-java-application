@@ -42,17 +42,17 @@ spec:
               memory: 512Mi
           startupProbe:
             httpGet:
-              path: /actuator/health/liveness
+              path: /java-application/health.jsp
               port: 8080
             periodSeconds: 5
             failureThreshold: 30
           readinessProbe:
             httpGet:
-              path: /actuator/health/readiness
+              path: /java-application/ready.jsp
               port: 8080
             periodSeconds: 5
           livenessProbe:
             httpGet:
-              path: /actuator/health/liveness
+              path: /java-application/health.jsp
               port: 8080
             periodSeconds: 10
